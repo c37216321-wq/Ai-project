@@ -1,22 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ProspectIQ AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: campaigns
+    description: Campaign management
+  - name: prospects
+    description: Prospect management
+  - name: agents
+    description: AI agent execution
+  - name: approvals
+    description: Human approval queue
+  - name: analytics
+    description: Analytics and reporting
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,342 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /campaigns:
+    get:
+      operationId: listCampaigns
+      tags: [campaigns]
+      summary: List all campaigns
+      responses:
+        "200":
+          description: List of campaigns
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Campaign"
+    post:
+      operationId: createCampaign
+      tags: [campaigns]
+      summary: Create a new campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+
+  /campaigns/{id}:
+    get:
+      operationId: getCampaign
+      tags: [campaigns]
+      summary: Get a campaign by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateCampaign
+      tags: [campaigns]
+      summary: Update a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+    delete:
+      operationId: deleteCampaign
+      tags: [campaigns]
+      summary: Delete a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /campaigns/{id}/run:
+    post:
+      operationId: runCampaign
+      tags: [campaigns]
+      summary: Trigger AI agent pipeline for a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pipeline started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignRunResponse"
+
+  /campaigns/stats:
+    get:
+      operationId: getCampaignStats
+      tags: [campaigns]
+      summary: Get campaign statistics summary
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignStats"
+
+  /prospects:
+    get:
+      operationId: listProspects
+      tags: [prospects]
+      summary: List prospects
+      parameters:
+        - name: campaignId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: minScore
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of prospects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Prospect"
+
+  /prospects/{id}:
+    get:
+      operationId: getProspect
+      tags: [prospects]
+      summary: Get prospect details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Prospect details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prospect"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateProspect
+      tags: [prospects]
+      summary: Update prospect status or notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProspectUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prospect"
+
+  /prospects/top:
+    get:
+      operationId: getTopProspects
+      tags: [prospects]
+      summary: Get top-scored prospects
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Top prospects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Prospect"
+
+  /agents/runs:
+    get:
+      operationId: listAgentRuns
+      tags: [agents]
+      summary: List agent run logs
+      parameters:
+        - name: campaignId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Agent runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentRun"
+
+  /agents/runs/{id}:
+    get:
+      operationId: getAgentRun
+      tags: [agents]
+      summary: Get a specific agent run
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Agent run details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRun"
+
+  /approvals:
+    get:
+      operationId: listApprovals
+      tags: [approvals]
+      summary: List items pending approval
+      responses:
+        "200":
+          description: Pending approvals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Approval"
+
+  /approvals/{id}:
+    patch:
+      operationId: resolveApproval
+      tags: [approvals]
+      summary: Approve or reject a prospect
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecision"
+      responses:
+        "200":
+          description: Resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Approval"
+
+  /analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      tags: [analytics]
+      summary: Get platform-wide analytics
+      responses:
+        "200":
+          description: Analytics overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsOverview"
+
+  /analytics/score-distribution:
+    get:
+      operationId: getScoreDistribution
+      tags: [analytics]
+      summary: Prospect score distribution histogram
+      responses:
+        "200":
+          description: Score distribution
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScoreBucket"
+
+  /analytics/industry-breakdown:
+    get:
+      operationId: getIndustryBreakdown
+      tags: [analytics]
+      summary: Prospects grouped by industry
+      responses:
+        "200":
+          description: Industry breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IndustryCount"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +375,248 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    Campaign:
+      type: object
+      required: [id, name, industry, location, companySize, revenueRange, fundingStage, targetPersona, businessGoal, status, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        industry:
+          type: string
+        location:
+          type: string
+        companySize:
+          type: string
+        revenueRange:
+          type: string
+        fundingStage:
+          type: string
+        targetPersona:
+          type: string
+        businessGoal:
+          type: string
+        status:
+          type: string
+        prospectsFound:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+
+    CampaignInput:
+      type: object
+      required: [name, industry, location, companySize, revenueRange, fundingStage, targetPersona, businessGoal]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        industry:
+          type: string
+        location:
+          type: string
+        companySize:
+          type: string
+        revenueRange:
+          type: string
+        fundingStage:
+          type: string
+        targetPersona:
+          type: string
+        businessGoal:
+          type: string
+
+    CampaignUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+        industry:
+          type: string
+        location:
+          type: string
+        companySize:
+          type: string
+        revenueRange:
+          type: string
+        fundingStage:
+          type: string
+        targetPersona:
+          type: string
+        businessGoal:
+          type: string
+
+    CampaignRunResponse:
+      type: object
+      required: [campaignId, message, status]
+      properties:
+        campaignId:
+          type: integer
+        message:
+          type: string
+        status:
+          type: string
+
+    CampaignStats:
+      type: object
+      required: [total, active, completed, draft, totalProspects]
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        completed:
+          type: integer
+        draft:
+          type: integer
+        totalProspects:
+          type: integer
+
+    Prospect:
+      type: object
+      required: [id, campaignId, companyName, industry, location, companySize, icpScore, status, createdAt]
+      properties:
+        id:
+          type: integer
+        campaignId:
+          type: integer
+        companyName:
+          type: string
+        industry:
+          type: string
+        location:
+          type: string
+        companySize:
+          type: string
+        revenue:
+          type: ["string", "null"]
+        fundingStage:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        icpScore:
+          type: integer
+        icpMatchReasons:
+          type: ["string", "null"]
+        decisionMakers:
+          type: ["string", "null"]
+        recommendation:
+          type: ["string", "null"]
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+
+    ProspectUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+        notes:
+          type: string
+
+    AgentRun:
+      type: object
+      required: [id, campaignId, agentName, status, startedAt]
+      properties:
+        id:
+          type: integer
+        campaignId:
+          type: integer
+        agentName:
+          type: string
+        status:
+          type: string
+        inputSummary:
+          type: ["string", "null"]
+        outputSummary:
+          type: ["string", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        durationMs:
+          type: ["integer", "null"]
+        startedAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+
+    Approval:
+      type: object
+      required: [id, prospectId, campaignId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        prospectId:
+          type: integer
+        campaignId:
+          type: integer
+        companyName:
+          type: string
+        icpScore:
+          type: integer
+        recommendation:
+          type: ["string", "null"]
+        status:
+          type: string
+        reviewedAt:
+          type: ["string", "null"]
+        reviewNotes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ApprovalDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+        reviewNotes:
+          type: string
+
+    AnalyticsOverview:
+      type: object
+      required: [totalCampaigns, totalProspects, avgIcpScore, approvalRate, pendingApprovals, topIndustry]
+      properties:
+        totalCampaigns:
+          type: integer
+        totalProspects:
+          type: integer
+        avgIcpScore:
+          type: number
+        approvalRate:
+          type: number
+        pendingApprovals:
+          type: integer
+        topIndustry:
+          type: string
+
+    ScoreBucket:
+      type: object
+      required: [range, count]
+      properties:
+        range:
+          type: string
+        count:
+          type: integer
+
+    IndustryCount:
+      type: object
+      required: [industry, count]
+      properties:
+        industry:
+          type: string
+        count:
+          type: integer
